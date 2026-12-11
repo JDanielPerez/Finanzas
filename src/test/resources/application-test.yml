@@ -1,0 +1,11 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+
+finanzas:
+  trm:
+    habilitada: false   # sin red en pruebas: se usa la TRM guardada en la tabla
+  seguridad:
+    jwt:
+      secreto: secreto-solo-para-pruebas-0123456789abcdef

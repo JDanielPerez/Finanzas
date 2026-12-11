@@ -1,0 +1,19 @@
+# Perfil de desarrollo local.
+# Spring Boot levanta MariaDB solo con compose.yaml (spring-boot-docker-compose),
+# así que no hace falta configurar la URL de la base de datos aquí.
+spring:
+  docker:
+    compose:
+      lifecycle-management: start-only
+  jpa:
+    show-sql: false
+
+finanzas:
+  seguridad:
+    jwt:
+      # Solo para desarrollo. Nunca usar este valor fuera de tu máquina.
+      secreto: ${JWT_SECRET:dev-secreto-local-cambiar-0123456789abcdef}
+
+logging:
+  level:
+    com.GestionDinero.finanzas: DEBUG

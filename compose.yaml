@@ -1,0 +1,61 @@
+# Desarrollo y despliegue local con Docker Compose.
+#
+# - Al correr la app desde IntelliJ (perfil dev), Spring Boot ejecuta este archivo
+#   y levanta solo "mariadb" (los servicios "app" y "web" están en el perfil "app").
+# - Para levantar todo en contenedores:  docker compose --profile app up -d --build
+#   (o usa iniciar.ps1 / iniciar.sh, que además crean el .env).
+#
+# Las variables salen del archivo .env (copia .env.example). Los valores por
+# defecto de abajo solo sirven para desarrollo local.
+services:
+  mariadb:
+    image: 'mariadb:11.8'
+    environment:
+      MARIADB_DATABASE: ${DB_NOMBRE:-finanzas}
+      MARIADB_USER: ${DB_USUARIO:-finanzas}
+      MARIADB_PASSWORD: ${DB_CLAVE:-finanzas_dev}
+      MARIADB_ROOT_PASSWORD: ${DB_CLAVE_ROOT:-root_dev}
+    ports:
+      - '${DB_PUERTO_LOCAL:-3307}:3306'
+    volumes:
+      - datos-mariadb:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    profiles: ['app']
+    build: .
+    image: 'finanzas:local'
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mariadb://mariadb:3306/${DB_NOMBRE:-finanzas}
+      DB_USUARIO: ${DB_USUARIO:-finanzas}
+      DB_CLAVE: ${DB_CLAVE:-finanzas_dev}
+      JWT_SECRET: ${JWT_SECRET:-}   # obligatorio: la app no arranca sin él (iniciar.ps1/.sh lo genera)
+      JWT_EXPIRACION: ${JWT_EXPIRACION:-PT8H}
+      CORS_ORIGENES: ${CORS_ORIGENES:-http://localhost:5173}
+      SWAGGER_HABILITADO: ${SWAGGER_HABILITADO:-false}
+      TRM_HABILITADA: ${TRM_HABILITADA:-true}
+    ports:
+      - '${APP_PUERTO:-8080}:8080'
+    restart: unless-stopped
+
+  web:
+    profiles: ['app']
+    build: ./frontend
+    image: 'finanzas-web:local'
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '${WEB_PUERTO:-8081}:80'
+    restart: unless-stopped
+
+volumes:
+  datos-mariadb:
